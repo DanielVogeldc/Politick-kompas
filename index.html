@@ -50,14 +50,14 @@
     margin-bottom: 14px;
     font-weight: 600;
   }
+
+  /* ===== OPTIONS - RESPONZIVNÍ ===== */
   .options {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
   }
   .options label {
-    flex: 1;
-    min-width: 105px;
     text-align: center;
     padding: 10px 6px;
     border: 1px solid var(--border);
@@ -66,6 +66,10 @@
     font-size: 0.82rem;
     transition: all 0.15s;
     background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
   }
   .options input { display: none; }
   .options input:checked + label {
@@ -76,6 +80,21 @@
   .options label:hover {
     border-color: var(--primary);
   }
+
+  /* Mobilní zobrazení */
+  @media (max-width: 640px) {
+    .options {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .options label {
+      padding: 12px 10px;
+      font-size: 0.9rem;
+      justify-content: flex-start;
+      padding-left: 16px;
+    }
+  }
+
   .btn {
     display: block;
     width: 100%;
@@ -476,7 +495,7 @@
 <script>
 function getValue(name) {
   const el = document.querySelector(`input[name="${name}"]:checked`);
-  return el ? parseFloat(el.value) : 0;  // Nevyplněné = 0 (neutrální)
+  return el ? parseFloat(el.value) : 0;
 }
 
 function calculate() {
