@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Politický kompas ČR – 3 osy</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1e40af;
+    --primary-hover: #1e3a8a;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.9rem;
+    margin-bottom: 28px;
+  }
+  .section-title {
+    font-size: 1.25rem;
+    margin: 32px 0 14px;
+    color: var(--primary);
+    border-bottom: 2px solid #bfdbfe;
+    padding-bottom: 6px;
+  }
+  .question {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .question h3 {
+    font-size: 1.02rem;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .options label {
+    flex: 1;
+    min-width: 105px;
+    text-align: center;
+    padding: 10px 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    transition: all 0.15s;
+    background: #f8fafc;
+  }
+  .options input { display: none; }
+  .options input:checked + label {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .options label:hover {
+    border-color: var(--primary);
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    margin: 36px auto 20px;
+    padding: 15px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  #result {
+    display: none;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 28px 24px;
+    margin-top: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  #result h2 {
+    margin-bottom: 18px;
+    font-size: 1.5rem;
+  }
+  .scores {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    font-size: 1.05rem;
+  }
+  .score-item {
+    background: #f1f5f9;
+    padding: 10px 18px;
+    border-radius: 8px;
+  }
+  canvas {
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+  }
+  .third-axis {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .third-axis h3 {
+    margin-bottom: 12px;
+    font-size: 1.15rem;
+  }
+  .bar-container {
+    position: relative;
+    height: 42px;
+    background: linear-gradient(to right, #dc2626, #f87171, #e2e8f0, #60a5fa, #2563eb);
+    border-radius: 10px;
+    margin: 16px 0 8px;
+  }
+  .bar-marker {
+    position: absolute;
+    top: -6px;
+    width: 4px;
+    height: 54px;
+    background: #0f172a;
+    border-radius: 2px;
+    transform: translateX(-50%);
+  }
+  .bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .axis-note {
+    font-size: 0.88rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .restart {
+    background: #64748b;
+    margin-top: 24px;
+  }
+  .restart:hover { background: #475569; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Politický kompas ČR</h1>
+
+  <form id="compassForm">
+
+    <!-- ==================== EKONOMICKÉ OTÁZKY ==================== -->
+    <div class="section-title">Ekonomická osa (levice ↔ pravice)</div>
+
+    <div class="question">
+      <h3>1. Ekonomická nerovnost ve společnosti je příliš velká: stát by měl více přerozdělovat bohatství od bohatých k chudým.</h3>
+      <div class="options">
+        <input type="radio" name="e1" id="e1a" value="-2"><label for="e1a">Silně souhlasím</label>
+        <input type="radio" name="e1" id="e1b" value="-1"><label for="e1b">Souhlasím</label>
+        <input type="radio" name="e1" id="e1c" value="0"><label for="e1c">Neutrální</label>
+        <input type="radio" name="e1" id="e1d" value="1"><label for="e1d">Nesouhlasím</label>
+        <input type="radio" name="e1" id="e1e" value="2"><label for="e1e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>2. Zdravotnictví a školství by se mělo více privatizovat: volný trh poskytne lepší vzdělání a zdravotní péči než stát.</h3>
+      <div class="options">
+        <input type="radio" name="e2" id="e2a" value="2"><label for="e2a">Silně souhlasím</label>
+        <input type="radio" name="e2" id="e2b" value="1"><label for="e2b">Souhlasím</label>
+        <input type="radio" name="e2" id="e2c" value="0"><label for="e2c">Neutrální</label>
+        <input type="radio" name="e2" id="e2d" value="-1"><label for="e2d">Nesouhlasím</label>
+        <input type="radio" name="e2" id="e2e" value="-2"><label for="e2e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>3. Stát by měl více regulovat ceny energií a základních potravin.</h3>
+      <div class="options">
+        <input type="radio" name="e3" id="e3a" value="-2"><label for="e3a">Silně souhlasím</label>
+        <input type="radio" name="e3" id="e3b" value="-1"><label for="e3b">Souhlasím</label>
+        <input type="radio" name="e3" id="e3c" value="0"><label for="e3c">Neutrální</label>
+        <input type="radio" name="e3" id="e3d" value="1"><label for="e3d">Nesouhlasím</label>
+        <input type="radio" name="e3" id="e3e" value="2"><label for="e3e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>4. Minimální mzda by měla být výrazně vyšší.</h3>
+      <div class="options">
+        <input type="radio" name="e4" id="e4a" value="-2"><label for="e4a">Silně souhlasím</label>
+        <input type="radio" name="e4" id="e4b" value="-1"><label for="e4b">Souhlasím</label>
+        <input type="radio" name="e4" id="e4c" value="0"><label for="e4c">Neutrální</label>
+        <input type="radio" name="e4" id="e4d" value="1"><label for="e4d">Nesouhlasím</label>
+        <input type="radio" name="e4" id="e4e" value="2"><label for="e4e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>5. Daně jsou v ČR příliš vysoké.</h3>
+      <div class="options">
+        <input type="radio" name="e5" id="e5a" value="2"><label for="e5a">Silně souhlasím</label>
+        <input type="radio" name="e5" id="e5b" value="1"><label for="e5b">Souhlasím</label>
+        <input type="radio" name="e5" id="e5c" value="0"><label for="e5c">Neutrální</label>
+        <input type="radio" name="e5" id="e5d" value="-1"><label for="e5d">Nesouhlasím</label>
+        <input type="radio" name="e5" id="e5e" value="-2"><label for="e5e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>6. Měli bychom náš trh více otevřít zahraniční konkurenci, i za cenu poškození některých domácích firem.</h3>
+      <div class="options">
+        <input type="radio" name="e6" id="e6a" value="2"><label for="e6a">Silně souhlasím</label>
+        <input type="radio" name="e6" id="e6b" value="1"><label for="e6b">Souhlasím</label>
+        <input type="radio" name="e6" id="e6c" value="0"><label for="e6c">Neutrální</label>
+        <input type="radio" name="e6" id="e6d" value="-1"><label for="e6d">Nesouhlasím</label>
+        <input type="radio" name="e6" id="e6e" value="-2"><label for="e6e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>7. Sociální dávky by měly být nižší a přísněji podmíněné.</h3>
+      <div class="options">
+        <input type="radio" name="e7" id="e7a" value="2"><label for="e7a">Silně souhlasím</label>
+        <input type="radio" name="e7" id="e7b" value="1"><label for="e7b">Souhlasím</label>
+        <input type="radio" name="e7" id="e7c" value="0"><label for="e7c">Neutrální</label>
+        <input type="radio" name="e7" id="e7d" value="-1"><label for="e7d">Nesouhlasím</label>
+        <input type="radio" name="e7" id="e7e" value="-2"><label for="e7e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>8. Státní firmy (např. ČEZ, České dráhy, Česká pošta) by měly být privatizovány.</h3>
+      <div class="options">
+        <input type="radio" name="e8" id="e8a" value="2"><label for="e8a">Silně souhlasím</label>
+        <input type="radio" name="e8" id="e8b" value="1"><label for="e8b">Souhlasím</label>
+        <input type="radio" name="e8" id="e8c" value="0"><label for="e8c">Neutrální</label>
+        <input type="radio" name="e8" id="e8d" value="-1"><label for="e8d">Nesouhlasím</label>
+        <input type="radio" name="e8" id="e8e" value="-2"><label for="e8e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>9. Odbory mají v české ekonomice příliš velký vliv a brzdí konkurenceschopnost.</h3>
+      <div class="options">
+        <input type="radio" name="e9" id="e9a" value="2"><label for="e9a">Silně souhlasím</label>
+        <input type="radio" name="e9" id="e9b" value="1"><label for="e9b">Souhlasím</label>
+        <input type="radio" name="e9" id="e9c" value="0"><label for="e9c">Neutrální</label>
+        <input type="radio" name="e9" id="e9d" value="-1"><label for="e9d">Nesouhlasím</label>
+        <input type="radio" name="e9" id="e9e" value="-2"><label for="e9e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>10. Stát by měl výrazně více investovat do veřejných služeb a infrastruktury, i kdyby to znamenalo vyšší daně nebo větší zadlužení.</h3>
+      <div class="options">
+        <input type="radio" name="e10" id="e10a" value="-2"><label for="e10a">Silně souhlasím</label>
+        <input type="radio" name="e10" id="e10b" value="-1"><label for="e10b">Souhlasím</label>
+        <input type="radio" name="e10" id="e10c" value="0"><label for="e10c">Neutrální</label>
+        <input type="radio" name="e10" id="e10d" value="1"><label for="e10d">Nesouhlasím</label>
+        <input type="radio" name="e10" id="e10e" value="2"><label for="e10e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <!-- ==================== SOCIÁLNÍ OTÁZKY ==================== -->
+    <div class="section-title">Sociální osa (osobní svoboda ↔ autorita)</div>
+
+    <div class="question">
+      <h3>11. Policie a armáda by měly mít větší pravomoci pro zajištění pořádku a bezpečnosti.</h3>
+      <div class="options">
+        <input type="radio" name="s1" id="s1a" value="2"><label for="s1a">Silně souhlasím</label>
+        <input type="radio" name="s1" id="s1b" value="1"><label for="s1b">Souhlasím</label>
+        <input type="radio" name="s1" id="s1c" value="0"><label for="s1c">Neutrální</label>
+        <input type="radio" name="s1" id="s1d" value="-1"><label for="s1d">Nesouhlasím</label>
+        <input type="radio" name="s1" id="s1e" value="-2"><label for="s1e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>12. Užívání drog by mělo být plně legalizováno.</h3>
+      <div class="options">
+        <input type="radio" name="s2" id="s2a" value="-2"><label for="s2a">Silně souhlasím</label>
+        <input type="radio" name="s2" id="s2b" value="-1"><label for="s2b">Souhlasím</label>
+        <input type="radio" name="s2" id="s2c" value="0"><label for="s2c">Neutrální</label>
+        <input type="radio" name="s2" id="s2d" value="1"><label for="s2d">Nesouhlasím</label>
+        <input type="radio" name="s2" id="s2e" value="2"><label for="s2e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>13. ČR by měla povolit manželství osob stejného pohlaví včetně adopce dětí.</h3>
+      <div class="options">
+        <input type="radio" name="s3" id="s3a" value="-2"><label for="s3a">Silně souhlasím</label>
+        <input type="radio" name="s3" id="s3b" value="-1"><label for="s3b">Souhlasím</label>
+        <input type="radio" name="s3" id="s3c" value="0"><label for="s3c">Neutrální</label>
+        <input type="radio" name="s3" id="s3d" value="1"><label for="s3d">Nesouhlasím</label>
+        <input type="radio" name="s3" id="s3e" value="2"><label for="s3e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>14. Potraty by měly být ve všech, nebo ve většině případů zakázány.</h3>
+      <div class="options">
+        <input type="radio" name="s4" id="s4a" value="2"><label for="s4a">Silně souhlasím</label>
+        <input type="radio" name="s4" id="s4b" value="1"><label for="s4b">Souhlasím</label>
+        <input type="radio" name="s4" id="s4c" value="0"><label for="s4c">Neutrální</label>
+        <input type="radio" name="s4" id="s4d" value="-1"><label for="s4d">Nesouhlasím</label>
+        <input type="radio" name="s4" id="s4e" value="-2"><label for="s4e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>15. Právo nosit zbraň by mělo být chráněno Ústavou podobně jako v USA.</h3>
+      <div class="options">
+        <input type="radio" name="s5" id="s5a" value="-2"><label for="s5a">Silně souhlasím</label>
+        <input type="radio" name="s5" id="s5b" value="-1"><label for="s5b">Souhlasím</label>
+        <input type="radio" name="s5" id="s5c" value="0"><label for="s5c">Neutrální</label>
+        <input type="radio" name="s5" id="s5d" value="1"><label for="s5d">Nesouhlasím</label>
+        <input type="radio" name="s5" id="s5e" value="2"><label for="s5e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>16. Tradiční rodina by měla mít ve společnosti zvláštní ochranu a podporu.</h3>
+      <div class="options">
+        <input type="radio" name="s6" id="s6a" value="2"><label for="s6a">Silně souhlasím</label>
+        <input type="radio" name="s6" id="s6b" value="1"><label for="s6b">Souhlasím</label>
+        <input type="radio" name="s6" id="s6c" value="0"><label for="s6c">Neutrální</label>
+        <input type="radio" name="s6" id="s6d" value="-1"><label for="s6d">Nesouhlasím</label>
+        <input type="radio" name="s6" id="s6e" value="-2"><label for="s6e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>17. Svoboda slova by měla chránit i nenávistné projevy.</h3>
+      <div class="options">
+        <input type="radio" name="s7" id="s7a" value="-2"><label for="s7a">Silně souhlasím</label>
+        <input type="radio" name="s7" id="s7b" value="-1"><label for="s7b">Souhlasím</label>
+        <input type="radio" name="s7" id="s7c" value="0"><label for="s7c">Neutrální</label>
+        <input type="radio" name="s7" id="s7d" value="1"><label for="s7d">Nesouhlasím</label>
+        <input type="radio" name="s7" id="s7e" value="2"><label for="s7e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>18. Eutanazie nebo asistovaná sebevražda by měly být v ČR legální.</h3>
+      <div class="options">
+        <input type="radio" name="s8" id="s8a" value="-2"><label for="s8a">Silně souhlasím</label>
+        <input type="radio" name="s8" id="s8b" value="-1"><label for="s8b">Souhlasím</label>
+        <input type="radio" name="s8" id="s8c" value="0"><label for="s8c">Neutrální</label>
+        <input type="radio" name="s8" id="s8d" value="1"><label for="s8d">Nesouhlasím</label>
+        <input type="radio" name="s8" id="s8e" value="2"><label for="s8e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>19. Stát by měl přísněji regulovat obsah na internetu a sociálních sítích (dezinformace, nenávistné projevy).</h3>
+      <div class="options">
+        <input type="radio" name="s9" id="s9a" value="2"><label for="s9a">Silně souhlasím</label>
+        <input type="radio" name="s9" id="s9b" value="1"><label for="s9b">Souhlasím</label>
+        <input type="radio" name="s9" id="s9c" value="0"><label for="s9c">Neutrální</label>
+        <input type="radio" name="s9" id="s9d" value="-1"><label for="s9d">Nesouhlasím</label>
+        <input type="radio" name="s9" id="s9e" value="-2"><label for="s9e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>20. Imigrace do České republiky by měla být výrazně omezena a kontrolována.</h3>
+      <div class="options">
+        <input type="radio" name="s10" id="s10a" value="2"><label for="s10a">Silně souhlasím</label>
+        <input type="radio" name="s10" id="s10b" value="1"><label for="s10b">Souhlasím</label>
+        <input type="radio" name="s10" id="s10c" value="0"><label for="s10c">Neutrální</label>
+        <input type="radio" name="s10" id="s10d" value="-1"><label for="s10d">Nesouhlasím</label>
+        <input type="radio" name="s10" id="s10e" value="-2"><label for="s10e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <!-- ==================== SUVERENITA / GLOBALISMUS ==================== -->
+    <div class="section-title">Osa: Národní suverenita (nacionalismus) ↔ Globalismus</div>
+
+    <div class="question">
+      <h3>21. Česká republika by měla vystoupit z Evropské unie.</h3>
+      <div class="options">
+        <input type="radio" name="g1" id="g1a" value="-2"><label for="g1a">Silně souhlasím</label>
+        <input type="radio" name="g1" id="g1b" value="-1"><label for="g1b">Souhlasím</label>
+        <input type="radio" name="g1" id="g1c" value="0"><label for="g1c">Neutrální</label>
+        <input type="radio" name="g1" id="g1d" value="1"><label for="g1d">Nesouhlasím</label>
+        <input type="radio" name="g1" id="g1e" value="2"><label for="g1e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>22. Česká republika by měla vystoupit z NATO.</h3>
+      <div class="options">
+        <input type="radio" name="g2" id="g2a" value="-2"><label for="g2a">Silně souhlasím</label>
+        <input type="radio" name="g2" id="g2b" value="-1"><label for="g2b">Souhlasím</label>
+        <input type="radio" name="g2" id="g2c" value="0"><label for="g2c">Neutrální</label>
+        <input type="radio" name="g2" id="g2d" value="1"><label for="g2d">Nesouhlasím</label>
+        <input type="radio" name="g2" id="g2e" value="2"><label for="g2e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>23. Pravomoci Evropské unie by se měly značně rozšířit na úkor členských států.</h3>
+      <div class="options">
+        <input type="radio" name="g3" id="g3a" value="2"><label for="g3a">Silně souhlasím</label>
+        <input type="radio" name="g3" id="g3b" value="1"><label for="g3b">Souhlasím</label>
+        <input type="radio" name="g3" id="g3c" value="0"><label for="g3c">Neutrální</label>
+        <input type="radio" name="g3" id="g3d" value="-1"><label for="g3d">Nesouhlasím</label>
+        <input type="radio" name="g3" id="g3e" value="-2"><label for="g3e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>24. Naše národní zájmy musí mít vždy přednost před rozhodnutími mezinárodních organizací (EU, NATO, OSN apod.).</h3>
+      <div class="options">
+        <input type="radio" name="g4" id="g4a" value="-2"><label for="g4a">Silně souhlasím</label>
+        <input type="radio" name="g4" id="g4b" value="-1"><label for="g4b">Souhlasím</label>
+        <input type="radio" name="g4" id="g4c" value="0"><label for="g4c">Neutrální</label>
+        <input type="radio" name="g4" id="g4d" value="1"><label for="g4d">Nesouhlasím</label>
+        <input type="radio" name="g4" id="g4e" value="2"><label for="g4e">Silně nesouhlasím</label>
+      </div>
+    </div>
+
+    <button type="button" class="btn" onclick="calculate()">Zobrazit výsledek</button>
+  </form>
+
+  <!-- ==================== VÝSLEDEK ==================== -->
+  <div id="result">
+    <h2>Pozice na politickém kompasu</h2>
+    
+    <div class="scores" id="scoreText"></div>
+
+    <canvas id="compass" width="520" height="520"></canvas>
+
+    <div class="third-axis">
+      <h3>Národní suverenita (nacionalismus) ↔ Globalismus</h3>
+      <div class="bar-container">
+        <div class="bar-marker" id="barMarker"></div>
+      </div>
+      <div class="bar-labels">
+        <span>← Suverenita / Nacionalismus</span>
+        <span>Globalismus →</span>
+      </div>
+      <p class="axis-note" id="thirdScoreText"></p>
+    </div>
+
+    <button class="btn restart" onclick="location.reload()">Vyplnit znovu</button>
+  </div>
+</div>
+
+<script>
+function getValue(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? parseFloat(el.value) : 0;  // Nevyplněné = 0 (neutrální)
+}
+
+function calculate() {
+  let economic = 0;
+  let social = 0;
+  let sovereignty = 0;
+
+  // Ekonomické otázky e1–e10
+  for (let i = 1; i <= 10; i++) {
+    const val = getValue(`e${i}`);
+    economic += val;
+    if (i === 6) sovereignty += val * 0.6;
+  }
+
+  // Sociální otázky s1–s10
+  for (let i = 1; i <= 10; i++) {
+    const val = getValue(`s${i}`);
+    social += val;
+    if (i === 10) sovereignty += val * 0.7;
+  }
+
+  // Suverenitní otázky g1–g4
+  for (let i = 1; i <= 4; i++) {
+    const val = getValue(`g${i}`);
+    sovereignty += val;
+  }
+
+  // Normalizace
+  economic = Math.max(-10, Math.min(10, economic / 2));
+  social   = Math.max(-10, Math.min(10, social / 2));
+  sovereignty = Math.max(-10, Math.min(10, sovereignty / 1.6));
+
+  const econLabel = economic < -3.5 ? 'Ekonomická levice' : economic > 3.5 ? 'Ekonomická pravice' : 'Ekonomický střed';
+  const socLabel  = social < -3.5 ? 'Osobní svoboda' : social > 3.5 ? 'Autorita' : 'Sociální střed';
+  const sovLabel  = sovereignty < -3.5 ? 'Národní suverenita / Nacionalismus' : 
+                    sovereignty > 3.5 ? 'Globalismus' : 'Střed mezi suverenitou a globalismem';
+
+  document.getElementById('scoreText').innerHTML = `
+    <div class="score-item"><strong>Ekonomická osa:</strong><br>${economic.toFixed(1)}<br><small>${econLabel}</small></div>
+    <div class="score-item"><strong>Sociální osa:</strong><br>${social.toFixed(1)}<br><small>${socLabel}</small></div>
+    <div class="score-item"><strong>Suverenita:</strong><br>${sovereignty.toFixed(1)}<br><small>${sovLabel}</small></div>
+  `;
+
+  document.getElementById('thirdScoreText').textContent = 
+    `Vaše pozice: ${sovereignty.toFixed(1)} (${sovLabel})`;
+
+  const percent = ((sovereignty + 10) / 20) * 100;
+  document.getElementById('barMarker').style.left = `${percent}%`;
+
+  drawCompass(economic, social);
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+}
+
+function drawCompass(x, y) {
+  const canvas = document.getElementById('compass');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  const scale = (w / 2 - 50) / 10;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Jemné pozadí kvadrantů
+  ctx.fillStyle = 'rgba(239, 246, 255, 0.6)';
+  ctx.fillRect(cx, 0, cx, cy);
+  ctx.fillStyle = 'rgba(254, 242, 242, 0.5)';
+  ctx.fillRect(0, 0, cx, cy);
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.4)';
+  ctx.fillRect(0, cy, cx, cy);
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.5)';
+  ctx.fillRect(cx, cy, cx, cy);
+
+  // Mřížka
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  for (let i = -8; i <= 8; i += 2) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i * scale, 30);
+    ctx.lineTo(cx + i * scale, h - 30);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(30, cy + i * scale);
+    ctx.lineTo(w - 30, cy + i * scale);
+    ctx.stroke();
+  }
+
+  // Hlavní osy
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(30, cy);
+  ctx.lineTo(w - 30, cy);
+  ctx.moveTo(cx, 30);
+  ctx.lineTo(cx, h - 30);
+  ctx.stroke();
+
+  // Popisky
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('EKONOMICKÁ LEVICE', 95, cy - 12);
+  ctx.fillText('EKONOMICKÁ PRAVICE', w - 105, cy - 12);
+  ctx.fillText('OSOBNÍ SVOBODA', cx, 22);
+  ctx.fillText('AUTORITA', cx, h - 12);
+
+  // Bod
+  const px = cx + x * scale;
+  const py = cy + y * scale;
+
+  ctx.beginPath();
+  ctx.arc(px, py, 14, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(30, 64, 175, 0.2)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(px, py, 10, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e40af';
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+</script>
+</body>
+</html>
